@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Placar de Basquete - Melhor de 7</title>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: #f5f5f5;
+            color: #333;
+            text-align: center;
+            padding: 20px;
+        }
+
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        #timer {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin: 20px 0;
+            background: #222;
+            color: #fff;
+            display: inline-block;
+            padding: 10px 30px;
+            border-radius: 8px;
+        }
+
+        .placar {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 30px;
+            margin-top: 30px;
+        }
+
+        .time {
+            background: #fff;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            width: 300px;
+        }
+
+        .time h2 {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            color: #0077cc;
+        }
+
+        .pontos {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            font-weight: bold;
+            color: #222;
+        }
+
+        .controles button {
+            font-size: 1.2rem;
+            margin: 5px;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            background-color: #0077cc;
+            color: white;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .controles button:hover {
+            background-color: #005fa3;
+        }
+
+        #serie {
+            margin-top: 30px;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        button#iniciar {
+            margin-top: 25px;
+            font-size: 1.1rem;
+            padding: 10px 25px;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        button#iniciar:hover {
+            background-color: #218838;
+        }
+
+        button#resetar {
+            margin-top: 15px;
+            font-size: 1.1rem;
+            padding: 10px 25px;
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        button#resetar:hover {
+            background-color: #c82333;
+        }
+
+        @media (max-width: 700px) {
+            .placar {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .time {
+                width: 90%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Placar de Basquete - Melhor de 7</h1>
+    <div id="timer">07:00</div>
+
+    <div class="placar">
+        <div class="time" id="timeA">
+            <h2>Time A</h2>
+            <div class="pontos" id="pontosA">0</div>
+            <div class="controles">
+                <button onclick="addPontos('A', 1)">+1</button>
+                <button onclick="addPontos('A', 2)">+2</button>
+                <button onclick="addPontos('A', 3)">+3</button>
+            </div>
+        </div>
+
+        <div class="time" id="timeB">
+            <h2>Time B</h2>
+            <div class="pontos" id="pontosB">0</div>
+            <div class="controles">
+                <button onclick="addPontos('B', 1)">+1</button>
+                <button onclick="addPontos('B', 2)">+2</button>
+                <button onclick="addPontos('B', 3)">+3</button>
+            </div>
+        </div>
+    </div>
+
+    <button id="iniciar" onclick="iniciarjogo()">Iniciar Jogo</button>
+    <button id="resetar" onclick="resetarTempo()">Resetar Tempo</button>
+
+    <div id="serie">Série: Time A 0 x 0 Time B</div>
+
+    <script>
+
+if ("service" in navigator){
+    navigator.serviceWorker.register("pwabuilder-sw.js");
+}
+
+        let pontosA = 0, pontosB = 0;
+        let vitoriasA = 0, vitoriasB = 0;
+        let tempo = 7 * 60;
+        let intervalo;
+
+        function atualizarplacar(){
+            document.getElementById('pontosA').innerText = pontosA;
+            document.getElementById('pontosB').innerText = pontosB;
+            document.getElementById('serie').innerText = `Série: Time A ${vitoriasA} x ${vitoriasB} Time B`;
+        }
+
+        function addPontos(time, valor){
+            if (time === 'A' && pontosA + valor <= 100) pontosA += valor;
+            if (time === 'B' && pontosB + valor <= 100) pontosB += valor;
+            atualizarplacar();
+        }
+
+        function iniciarjogo(){
+            pontosA = 0;
+            pontosB = 0;
+            tempo = 7 * 60;
+            atualizarplacar();
+            clearInterval(intervalo);
+            intervalo = setInterval(contagemRegressiva, 1000);
+        }
+
+        function contagemRegressiva(){
+            let minutos = Math.floor(tempo / 60);
+            let segundos = tempo % 60;
+
+            document.getElementById('timer').innerText =
+                `${String(minutos).padStart(2, '0')}:${String(segundos).padStart(2, '0')}`;
+
+            if (tempo <= 0 || pontosA >= 100 || pontosB >= 100){
+                clearInterval(intervalo);
+                fimDejogo();
+            }
+
+            tempo--;
+        }
+
+        function fimDejogo(){
+            if (pontosA > pontosB){
+                vitoriasA++;
+                alert("Time A venceu este jogo!");
+            } else if (pontosB > pontosA){
+                vitoriasB++;
+                alert("Time B venceu este jogo!");
+            } else {
+                alert("Empate! (jogo não conta)");
+            }
+
+            atualizarplacar();
+
+            if (vitoriasA === 4){
+                alert("🏆 Time A venceu a série!");
+                resetSerie();
+            } else if (vitoriasB === 4){
+                alert("🏆 Time B venceu a série!");
+                resetSerie();
+            }
+        }
+
+        function resetSerie(){
+            vitoriasA = 0;
+            vitoriasB = 0;
+            pontosA = 0;
+            pontosB = 0;
+            atualizarplacar();
+            document.getElementById('timer').innerText = "07:00";
+        }
+
+        function resetarTempo(){
+            clearInterval(intervalo);
+            tempo = 7 * 60;
+            document.getElementById('timer').innerText = "07:00";
+        }
+function addPontos(time, valor) {
+    if (tempo <= 0) return; // Se o tempo acabou, não permitir pontuação
+
+    if (time === 'A' && pontosA < 100) pontosA += valor;
+    if (time === 'B' && pontosB < 100) pontosB += valor;
+
+    if (pontosA >= 100 || pontosB >= 100) {
+        pontosA = Math.min(pontosA, 100);
+        pontosB = Math.min(pontosB, 100);
+        atualizarplacar();
+        clearInterval(intervalo); // para o tempo
+        fimDejogo(); // encerra o jogo
+    } else {
+        atualizarplacar();
+    }
+}
+
+        atualizarplacar();
+    </script>
+</body>
+</html>
